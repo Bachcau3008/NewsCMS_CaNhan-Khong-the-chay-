@@ -1,0 +1,219 @@
+﻿@using Microsoft.AspNetCore.Http
+@using NewsCMS.Models
+@using System.Collections.Generic
+@using System.Linq
+@{
+    ViewData["Title"] = "Trang chủ - NewsCMS";
+
+    var maTaiKhoan = Context.Session.GetInt32("MaTaiKhoan");
+    var maVaiTro = Context.Session.GetInt32("MaVaiTro") ?? 0;
+
+    IEnumerable<BaiVietModel> danhSachBaiViet =
+        ViewBag.bang as IEnumerable<BaiVietModel>
+        ?? Enumerable.Empty<BaiVietModel>();
+
+    danhSachBaiViet = danhSachBaiViet
+        .Where(x => x.TrangThai == "Hoàn Thành")
+        .ToList();
+
+    int soLuongBaiViet = danhSachBaiViet.Count();
+}
+
+<div class="news-page">
+
+    <header class="news-header">
+        <div class="news-header-inner"> 
+        <form asp-controller="Trangchu" asp-action="Trangdau" method="get" class="news-search" id="newsSearch">
+            <input type="text" name="timkiem" value="@ViewBag.timkiem" placeholder="Tìm kiếm bài viết, chủ đề, từ khóa..." />
+            <button type="submit">⌕ Tìm kiếm</button>
+        </form>
+    </div>
+    </header>
+
+
+    <nav class="news-navigation">
+        <div class="news-navigation-inner">
+            <a asp-controller="Trangchu" asp-action="Trangdau" class="category-link category-home @(ViewBag.maDanhMuc == null ? "category-active" : "")">⌂ Trang chủ</a>
+            @if (ViewBag.bangdanhmuc != null)
+            {
+                foreach (var dm in ViewBag.bangdanhmuc)
+                {
+                    <a asp-controller="Trangchu" asp-action="Trangdau" asp-route-maDanhMuc="@dm.MaDanhMuc" class="category-link @(ViewBag.maDanhMuc == dm.MaDanhMuc ? "category-active" : "")">
+                        @dm.TenDanhMuc
+                    </a>
+                }
+            }
+        </div>
+    </nav>
+
+    <main class="news-main">
+        <section class="news-welcome">
+            <div class="hero-copy">
+                <span class="welcome-label">
+                    <span class="live-dot"></span> NEWSROOM • CẬP NHẬT LIÊN TỤC
+                </span>
+                <h1>Toàn cảnh tin tức công nghệ, kinh tế & đời sống mỗi ngày</h1>
+                <p>Hệ thống tổng hợp thông tin đa chiều, chọn lọc chuyên sâu và hỗ trợ tìm kiếm thông minh bằng trợ lý AI.</p>
+            </div>
+            <div class="hero-visual-card">
+                <img src="https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=900&q=80" alt="NewsCMS Editorial" loading="lazy" />
+                <div class="hero-visual-caption">
+                    <span>Tòa soạn số NewsCMS</span>
+                    <span style="font-family:var(--font-mono);">@ViewBag.soluongbaiviet BÀI VIẾT</span>
+                </div>
+            </div>
+        </section>
+
+        @if (maTaiKhoan.HasValue && maVaiTro > 0)
+        {
+            <section class="news-management">
+                <div class="management-heading">
+                    <div>
+                        <span class="section-kicker">KHU VỰC ĐIỀU HÀNH</span>
+                        <h2>Quản lý hệ thống</h2>
+                    </div>
+                    <span class="management-role">
+                        @(maVaiTro == 1 ? "Quản trị viên" : maVaiTro == 2 ? "Biên tập viên" : maVaiTro == 3 ? "Chủ biên" : "Người dùng")
+                    </span>
+                </div>
+                <div class="management-links">
+                    @if (maVaiTro == 1)
+                    {
+                        <a asp-controller="Thongke" asp-action="Thongke" class="management-link">
+                            <span class="management-icon">▥</span>
+                            <span>Thống kê và quản lý dữ liệu</span>
+                        </a>
+                    }
+                    else if (maVaiTro == 2 || maVaiTro == 3)
+                    {
+                        <a asp-controller="Quanlybaiviet" asp-action="Quanlybaiviet" class="management-link">
+                            <span class="management-icon">✎</span>
+                            <span>Quản lý bài viết</span>
+                        </a>
+                    }
+                </div>
+            </section>
+        }
+
+        <div class="editorial-layout">
+            <section class="news-content" id="newsContent">
+                <div class="news-section-title">
+                    <div>
+                        <span class="section-kicker">DÒNG SỰ KIỆN</span>
+                        <h2>Tin tức mới nhất</h2>
+                    </div>
+                    <span class="news-count">@ViewBag.soluongbaiviet bài viết</span>
+                </div>
+
+                <div class="news-article-list">
+                    @if (soLuongBaiViet > 0)
+                    {
+                        int idxBaiViet = 0;
+                        foreach (var item in danhSachBaiViet)
+                        {
+                            idxBaiViet++;
+                            <article class="news-article">
+                                <a asp-controller="Giaodienbaiviet" asp-action="ChiTiet" asp-route-id="@item.MaBaiViet" class="article-image-link">
+                                    @if (!string.IsNullOrWhiteSpace(item.AnhDaiDien))
+                                    {
+                                        <img class="article-image" src="@Url.Content("~/images/" + item.AnhDaiDien)" alt="@item.TieuDe" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <div class="article-image article-image-empty">NEWSCMS</div>
+                                    }
+                                </a>
+                                <div class="article-body">
+                                    <div class="article-meta-top">
+                                        <span class="article-category">TIN TỨC</span>
+                                        @if (idxBaiViet == 1)
+                                        {
+                                            <span class="article-featured-badge">★ TIÊU ĐIỂM</span>
+                                        }
+                                    </div>
+                                    <h3 class="article-title">
+                                        <a asp-controller="Giaodienbaiviet" asp-action="ChiTiet" asp-route-id="@item.MaBaiViet">@item.TieuDe</a>
+                                    </h3>
+                                    @if (!string.IsNullOrWhiteSpace(item.TomTat))
+                                    {
+                                        <p class="article-summary">@item.TomTat</p>
+                                    }
+                                    <div class="article-footer">
+                                        <span class="article-date">◷ @item.NgayTao.ToString("dd/MM/yyyy")</span>
+                                        <a asp-controller="Giaodienbaiviet" asp-action="ChiTiet" asp-route-id="@item.MaBaiViet" class="article-read-more">Đọc chi tiết →</a>
+                                    </div>
+                                </div>
+                            </article>
+                        }
+                    }
+                    else
+                    {
+                        <div class="news-empty">
+                            <span>▤</span>
+                            <h3>Không tìm thấy bài viết</h3>
+                            <p>Hiện tại chưa có bài viết nào phù hợp. Hãy thử từ khóa khác hoặc chọn danh mục khác.</p>
+                        </div>
+                    }
+                </div>
+
+                @if (ViewBag.tongsotrang > 1)
+                {
+                    <nav class="news-pagination" aria-label="Phân trang">
+                        <span class="pagination-caption">Trang</span>
+                        @if (ViewBag.trang > 1)
+                        {
+                            <a asp-action="Trangdau" asp-route-trang="@(ViewBag.trang - 1)" asp-route-timkiem="@ViewBag.timkiem" asp-route-maDanhMuc="@ViewBag.maDanhMuc" class="pagination-link">‹</a>
+                        }
+                        @for (int i = 1; i <= ViewBag.tongsotrang; i++)
+                        {
+                            <a asp-action="Trangdau" asp-route-trang="@i" asp-route-timkiem="@ViewBag.timkiem" asp-route-maDanhMuc="@ViewBag.maDanhMuc" class="pagination-link @(i == ViewBag.trang ? "pagination-active" : "")">@i</a>
+                        }
+                        @if (ViewBag.trang < ViewBag.tongsotrang)
+                        {
+                            <a asp-action="Trangdau" asp-route-trang="@(ViewBag.trang + 1)" asp-route-timkiem="@ViewBag.timkiem" asp-route-maDanhMuc="@ViewBag.maDanhMuc" class="pagination-link pagination-next">Tiếp →</a>
+                        }
+                    </nav>
+                }
+            </section>
+
+            <aside class="editorial-sidebar">
+                <div class="sidebar-widget">
+                    <div class="widget-header">
+                        <h3>Lọc theo thời gian</h3>
+                        <span class="widget-tag">FILTER</span>
+                    </div>
+
+                    <form method="get" asp-action="Trangdau" id="locTheoNgay" class="date-filter-form">
+                        <input type="hidden" name="timkiem" value="@ViewBag.timkiem" />
+                        <input type="hidden" name="maDanhMuc" value="@ViewBag.maDanhMuc" />
+                        <input type="hidden" name="daLocNgay" value="1" />
+
+                        <div id="bayLoiNgay" style="display: @(string.IsNullOrEmpty(ViewBag.LoiNgay as string) ? "none" : "block");">
+                            @if (!string.IsNullOrEmpty(ViewBag.LoiNgay as string))
+                            {
+                                <div class="date-error-box">
+                                    @ViewBag.LoiNgay
+                                </div>
+                            }
+                        </div>
+
+                        <div class="date-field-group">
+                            <label>Từ ngày:</label>
+                            <input type="date" name="tuNgay" value="@ViewBag.TuNgay" />
+                        </div>
+
+                        <div class="date-field-group">
+                            <label>Đến ngày:</label>
+                            <input type="date" name="denNgay" value="@ViewBag.DenNgay" />
+                        </div>
+
+                        <div class="date-actions">
+                            <button type="submit" class="btn-filter-submit">Lọc dữ liệu</button>
+                            <a asp-action="Trangdau" asp-route-maDanhMuc="@ViewBag.maDanhMuc" class="btn-filter-reset">Đặt lại</a>
+                        </div>
+                    </form>
+                </div>
+            </aside>
+        </div>
+    </main>
+</div>
